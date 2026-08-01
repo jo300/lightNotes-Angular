@@ -1,0 +1,252 @@
+<div class="app">
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar" [class.hidden]="mobileEditorShown()">
+    <div class="sb-header">
+      <span class="sb-title">Notes</span>
+      <div class="hbtns">
+        <button class="sync-pill" [class]="notes.syncStatus()" (click)="openSyncModal()">
+          <span class="sp-dot"></span>
+          <span>
+            @switch (notes.syncStatus()) {
+            @case ('saving') { Saving… }
+            @case ('offline') { Offline }
+            @default { Synced }
+            }
+          </span>
+        </button>
+        <label class="theme-wrap" title="Dark mode">
+          <input type="checkbox" placeholder="Title" [checked]="isDark()" (change)="toggleTheme()" />
+          <span class="t-track"></span><span class="t-thumb"></span>
+        </label>
+        <button class="icon-btn" (click)="createNote()" title="New note">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
+        <button class="icon-btn" (click)="signOut()" title="Sign out">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <span class="search-icon">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+      </span>
+      <input class="search-in" type="search" placeholder="Search notes…" [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)" />
+    </div>
+
+    <div class="notes-count">{{ noteCountLabel() }}</div>
+
+    <div class="notes-list">
+      @if (!filteredNotes().length) {
+      <div class="no-notes">
+        @if (searchQuery()) {
+        No results for "{{ searchQuery() }}"
+        } @else {
+        No notes yet.<br />Tap + to create one.
+        }
+      </div>
+      }
+      @for (n of filteredNotes(); track n.id) {
+      <div class="note-item" [class.active]="n.id === activeId()" (click)="selectNote(n.id)">
+        <div class="ni-bar" [style.background]="colorHex(n.color)"></div>
+        <div class="ni-title">{{ n.title || 'Untitled' }}</div>
+        <div class="ni-preview">{{ preview(n.body) }}</div>
+        <div class="ni-date">{{ fmtDate(n.updatedAt) }}</div>
+        <button class="ni-del" (click)="deleteById(n.id, $event)">×</button>
+      </div>
+      }
+    </div>
+
+    <!-- <div class="sb-footer">
+      @if (userPhoto()) {
+      <img class="avatar" [src]="userPhoto()" [alt]="userName()" />
+      } @else {
+      <div class="avatar avatar-fallback">{{ userName().charAt(0) || userEmail().charAt(0) }}</div>
+      }
+      <div class="sb-footer-text">
+        <div class="sb-footer-name">{{ userName() || userEmail() }}</div>
+        <div class="sb-footer-sub">Synced to this account</div>
+      </div>
+    </div> -->
+  </aside>
+
+  <!-- ══ EDITOR ══ -->
+  <main class="editor-pane" [class.show]="mobileEditorShown()">
+    @if (activeNote(); as note) {
+    <div class="editor-toolbar">
+      <button class="back-btn" (click)="goBackMobile()">
+        <svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round">
+          <polyline points="8 1 1 7.5 8 14" />
+        </svg>
+        Notes
+      </button>
+
+      <div class="clr-wrap">
+        <div class="clr-dot" [style.background]="colorHex(note.color)" (click)="paletteOpen.set(!paletteOpen())"></div>
+        <div class="clr-palette" [class.open]="paletteOpen()">
+          @for (c of colors; track c.id) {
+          <div class="swatch" [class.sel]="c.id === note.color" [style.background]="c.hex"
+            [style.border-color]="c.id==='default' ? 'var(--border)' : 'transparent'" (click)="setColor(c.id)"></div>
+          }
+          <label class="swatch custom-swatch" [class.sel]="isCustom(note.color)"
+            [style.background]="isCustom(note.color) ? note.color : customColorDraft()" title="Custom color">
+            <input type="color" [value]="isCustom(note.color) ? note.color : customColorDraft()"
+              (input)="setCustomColor($any($event.target).value)"
+              (change)="setCustomColor($any($event.target).value)" />
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          </label>
+        </div>
+
+
+
+      </div>
+
+      <div class="tb-sep"></div>
+      <span class="tb-center">{{ note.title || 'Untitled' }}</span>
+      <div class="tb-sep"></div>
+
+      <button class="t-btn" (click)="duplicateNote()" title="Duplicate note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+      </button>
+      <button class="t-btn red" (click)="askDelete()" title="Delete note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6" />
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+          <path d="M10 11v6" />
+          <path d="M14 11v6" />
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="editor-body" [class]="noteBgClass(note.color)" [ngStyle]="noteBgStyle(note.color)">
+      <input class="note-title-in" placeholder="Title" [ngModel]="titleDraft()"
+        (ngModelChange)="onTitleInput($event)" />
+      <div class="note-meta">{{ fmtDate(note.updatedAt) }} · {{ wordCount() }} word{{ wordCount() !== 1 ? 's' : '' }}
+      </div>
+      <textarea class="note-body-in" placeholder="Start typing…" [ngModel]="bodyDraft()"
+        (ngModelChange)="onBodyInput($event)"></textarea>
+    </div>
+    } @else {
+    <div class="empty-state">
+      <div class="es-icon">📝</div>
+      <div class="es-title">No Note Selected</div>
+      <div class="es-sub">Select a note from the list, or create<br />a new one to get started.</div>
+      <button class="big-btn" (click)="createNote()">New Note</button>
+    </div>
+    }
+  </main>
+
+  <!-- ══ MOBILE NAV ══ -->
+  <nav class="mobile-nav">
+    <button class="nav-btn" [class.active]="!mobileEditorShown()" (click)="goBackMobile()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z" />
+      </svg>
+      Notes
+    </button>
+    <button class="nav-btn" (click)="openSyncModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 12a9 9 0 1 1-2.6-6.4" />
+        <polyline points="21 3 21 9 15 9" />
+      </svg>
+      Sync
+    </button>
+  </nav>
+  <button class="fab" (click)="createNote()">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"
+      stroke-linecap="round">
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  </button>
+</div>
+
+<!-- ══ DELETE MODAL ══ -->
+<div class="modal-overlay" [class.open]="deleteModalOpen()"
+  (click)="$event.target === $event.currentTarget && deleteModalOpen.set(false)">
+  <div class="modal">
+    <div class="modal-pill"></div>
+    <h3>Delete Note?</h3>
+    <p>This note will be permanently deleted from every device signed into this account.</p>
+    <div class="modal-btns">
+      <button class="m-btn m-cancel" (click)="deleteModalOpen.set(false)">Cancel</button>
+      <button class="m-btn m-danger" (click)="confirmDelete()">Delete Note</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SYNC MODAL ══ -->
+<div class="modal-overlay" [class.open]="syncModalOpen()"
+  (click)="$event.target === $event.currentTarget && syncModalOpen.set(false)">
+  <div class="modal">
+    <div class="modal-pill"></div>
+    <h3>Sync & Account</h3>
+
+    <div class="sync-how">
+      <div class="sync-how-title">How sync works</div>
+      <div class="sync-how-item"><span class="sync-num">1</span>Every note lives in Firestore under your Google account.
+      </div>
+      <div class="sync-how-item"><span class="sync-num">2</span>Edits save automatically a moment after you stop typing.
+      </div>
+      <div class="sync-how-item"><span class="sync-num">3</span>Any other device signed into this account updates in
+        real time.</div>
+      <div class="sync-how-item"><span class="sync-num">4</span>Offline edits are queued and flushed the instant you're
+        back online.</div>
+      <div class="sync-how-item"><span class="sync-num">5</span>A small local cache lets the list appear instantly on
+        launch — Firestore is always the source of truth.</div>
+    </div>
+
+    <div class="info-box">
+      <div class="info-row"><span>Account</span><span>{{ userEmail() }}</span></div>
+      <div class="info-row"><span>Notes</span><span>{{ notes.notes().length }}</span></div>
+      <div class="info-row"><span>Status</span><span>{{ notes.syncStatus() }}</span></div>
+    </div>
+
+    <div class="section-title">Actions</div>
+    <button class="action-btn" (click)="copyAllAsText()">
+      <div class="ab-icon" style="background:rgba(191,90,242,0.14);">📋</div>
+      <div class="ab-text">
+        <div class="ab-title">Copy all as text</div>
+        <div class="ab-sub">Paste into any app or email</div>
+      </div>
+    </button>
+    <button class="action-btn" (click)="signOut()">
+      <div class="ab-icon" style="background:rgba(255,59,48,0.14);">🚪</div>
+      <div class="ab-text">
+        <div class="ab-title">Sign out</div>
+        <div class="ab-sub">Switch to a different Google account</div>
+      </div>
+    </button>
+
+    <button class="m-btn m-cancel" style="width:100%;margin-top:4px" (click)="syncModalOpen.set(false)">Close</button>
+  </div>
+</div>
+
+@if (toastMsg(); as msg) {
+<div class="toast show">{{ msg }}</div>
+}

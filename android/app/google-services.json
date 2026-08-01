@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "66675249383",
+    "project_id": "note-app-41bcb",
+    "storage_bucket": "note-app-41bcb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:66675249383:android:11ac4f7a97eb1b145a5242",
+        "android_client_info": {
+          "package_name": "com.jo.notesapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "66675249383-fb8cs3kgjnesjv84fvh9pl0sapb8t5l6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAcgiyyRFk6SMw97YDhHSX4-dMBaQ34u0E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "66675249383-fb8cs3kgjnesjv84fvh9pl0sapb8t5l6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
